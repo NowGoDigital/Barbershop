@@ -1033,6 +1033,10 @@
       lang: 'ID',
       waitlistCount: 2,
       activeCmsTab: 'services',
+      editingBarberId: null,
+      editingBarberImgData: null,
+      editingProductId: null,
+      editingProductImgData: null,
       lastBookingCode: '',
     };
 
@@ -1446,20 +1450,115 @@
           showToast('Layanan baru ditambahkan!');
         });
       } else if (tab === 'barbers') {
+        const eb = state.editingBarberId ? state.barbers.find(x => x.id === state.editingBarberId) : null;
+        const previewImg = state.editingBarberImgData || (eb ? eb.img : '');
         body.innerHTML = `
+          <div class="mb-5 rounded-xl border ${eb ? 'border-gold/60 bg-gold/5' : 'border-borderline bg-obsidian'} p-4">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-gold">${eb ? 'Edit Profil Barber: ' + eb.name : 'Tambah Barber Baru'}</h4>
+              ${eb ? `<button type="button" onclick="cmsCancelEditBarber()" class="rounded border border-borderline px-2.5 py-1 text-[10px] text-muted hover:text-cream">Batal Edit</button>` : ''}
+            </div>
+            <form id="cms-barber-form" class="mt-3 space-y-3">
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                <input id="cms-brb-name" required value="${eb ? eb.name.replace(/"/g, '&quot;') : ''}" placeholder="Nama Barber" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-4" />
+                <input id="cms-brb-role" required value="${eb ? eb.role.replace(/"/g, '&quot;') : ''}" placeholder="Spesialisasi (cth: Head Barber · Skin Fade)" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-4" />
+                <input id="cms-brb-exp" required value="${eb ? eb.exp.replace(/"/g, '&quot;') : ''}" placeholder="Pengalaman (cth: 5 Tahun)" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-2" />
+                <input id="cms-brb-rating" type="number" step="0.1" min="1" max="5" required value="${eb ? eb.rating : '4.9'}" placeholder="Rating" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-2" />
+              </div>
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div class="flex items-center gap-3">
+                  <div class="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-borderline bg-surface flex items-center justify-center">
+                    ${previewImg
+                      ? `<img id="cms-brb-preview" src="${previewImg}" alt="Preview" class="h-full w-full object-cover" />`
+                      : `<i data-lucide="user" class="h-6 w-6 text-muted"></i>`}
+                  </div>
+                  <div class="space-y-1">
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-[11px] font-semibold text-gold hover:bg-gold/20">
+                      <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+                      <span>Upload Foto</span>
+                      <input id="cms-brb-file" type="file" accept="image/*" class="hidden" />
+                    </label>
+                    <div class="text-[10px] text-muted">JPG/PNG/WebP · otomatis tampil pratinjau</div>
+                  </div>
+                </div>
+                <div class="flex-1">
+                  <input id="cms-brb-img-url" type="text" value="${eb && eb.img && !eb.img.startsWith('data:') && !eb.img.startsWith('user_uploaded_files/') ? eb.img.replace(/"/g, '&quot;') : ''}" placeholder="Atau tempel URL foto (https://...)" class="w-full rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold" />
+                </div>
+                <button type="submit" class="btn-gold rounded-lg px-5 py-2.5 text-xs font-bold uppercase tracking-wider shrink-0">${eb ? 'Simpan Perubahan' : '+ Tambah Barber'}</button>
+              </div>
+            </form>
+          </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             ${state.barbers.map(b => `
-              <div class="flex items-center gap-3 rounded-xl border border-borderline bg-obsidian p-3">
-                <img src="${b.img}" alt="${b.name}" class="h-12 w-12 rounded-full object-cover" />
+              <div class="flex items-center gap-3 rounded-xl border ${state.editingBarberId === b.id ? 'border-gold bg-gold/5' : 'border-borderline bg-obsidian'} p-3">
+                <img src="${b.img}" alt="${b.name}" class="h-14 w-14 shrink-0 rounded-full border border-borderline object-cover" />
                 <div class="flex-1 min-w-0">
-                  <div class="font-semibold text-cream text-xs">${b.name}</div>
-                  <div class="text-[11px] text-gold">${b.role}</div>
+                  <div class="truncate font-semibold text-cream text-xs">${b.name}</div>
+                  <div class="truncate text-[11px] text-gold">${b.role}</div>
                   <div class="text-[10px] text-muted">Pengalaman ${b.exp} · Rating ${b.rating}</div>
+                </div>
+                <div class="flex flex-col gap-1.5 shrink-0">
+                  <button onclick="cmsEditBarber('${b.id}')" class="rounded border border-gold/50 px-2.5 py-1 text-[10px] font-medium text-gold hover:bg-gold/15">Edit</button>
+                  <button onclick="cmsDeleteBarber('${b.id}')" class="rounded border border-red-500/40 px-2.5 py-1 text-[10px] text-red-400 hover:bg-red-500/15">Hapus</button>
                 </div>
               </div>
             `).join('')}
           </div>
         `;
+        document.getElementById('cms-brb-file').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.editingBarberImgData = ev.target.result;
+            const prevEl = document.getElementById('cms-brb-preview');
+            if (prevEl) {
+              prevEl.src = ev.target.result;
+            } else {
+              renderCms();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        document.getElementById('cms-barber-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('cms-brb-name').value.trim();
+          const role = document.getElementById('cms-brb-role').value.trim();
+          const exp = document.getElementById('cms-brb-exp').value.trim();
+          const rating = parseFloat(document.getElementById('cms-brb-rating').value) || 4.9;
+          const urlVal = document.getElementById('cms-brb-img-url').value.trim();
+          const defaultFallbackImg = state.barbers[0] ? state.barbers[0].img : '';
+
+          if (state.editingBarberId) {
+            const target = state.barbers.find(x => x.id === state.editingBarberId);
+            if (target) {
+              target.name = name;
+              target.role = role;
+              target.exp = exp;
+              target.rating = rating;
+              if (state.editingBarberImgData) target.img = state.editingBarberImgData;
+              else if (urlVal) target.img = urlVal;
+              showToast(`Profil ${name} berhasil diperbarui!`);
+            }
+            state.editingBarberId = null;
+          } else {
+            state.barbers.push({
+              id: 'brb-' + Date.now(),
+              name,
+              role,
+              exp,
+              rating,
+              img: state.editingBarberImgData || urlVal || defaultFallbackImg,
+            });
+            showToast(`Barber ${name} berhasil ditambahkan!`);
+          }
+          state.editingBarberImgData = null;
+          saveStore('hb_barbers_v2', state.barbers);
+          renderBookingBarbers();
+          renderBarbersShowcase();
+          renderSummary();
+          renderCms();
+        });
       } else if (tab === 'bookings') {
         body.innerHTML = `
           <div class="overflow-x-auto">
@@ -1488,19 +1587,127 @@
           </div>
         `;
       } else if (tab === 'products') {
+        const ep = state.editingProductId ? state.products.find(x => x.id === state.editingProductId) : null;
+        const previewProdImg = state.editingProductImgData || (ep ? ep.img : '');
         body.innerHTML = `
+          <div class="mb-5 rounded-xl border ${ep ? 'border-gold/60 bg-gold/5' : 'border-borderline bg-obsidian'} p-4">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-gold">${ep ? 'Edit Produk: ' + ep.name : 'Tambah Produk Baru'}</h4>
+              ${ep ? `<button type="button" onclick="cmsCancelEditProduct()" class="rounded border border-borderline px-2.5 py-1 text-[10px] text-muted hover:text-cream">Batal Edit</button>` : ''}
+            </div>
+            <form id="cms-product-form" class="mt-3 space-y-3">
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                <input id="cms-prd-name" required value="${ep ? ep.name.replace(/"/g, '&quot;') : ''}" placeholder="Nama Produk" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-4" />
+                <input id="cms-prd-cat" required value="${ep ? ep.category.replace(/"/g, '&quot;') : ''}" placeholder="Kategori (cth: Styling)" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-3" />
+                <input id="cms-prd-price" type="number" min="0" required value="${ep ? ep.price : ''}" placeholder="Harga (Rp)" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-3" />
+                <input id="cms-prd-stock" type="number" min="0" required value="${ep ? ep.stock : '10'}" placeholder="Stok" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-2" />
+              </div>
+              <input id="cms-prd-desc" required value="${ep ? ep.desc.replace(/"/g, '&quot;') : ''}" placeholder="Deskripsi singkat produk..." class="w-full rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold" />
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div class="flex items-center gap-3">
+                  <div class="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-borderline bg-surface flex items-center justify-center">
+                    ${previewProdImg
+                      ? `<img id="cms-prd-preview" src="${previewProdImg}" alt="Preview Produk" class="h-full w-full object-cover" />`
+                      : `<i data-lucide="package" class="h-6 w-6 text-muted"></i>`}
+                  </div>
+                  <div class="space-y-1">
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-[11px] font-semibold text-gold hover:bg-gold/20">
+                      <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+                      <span>Upload Foto</span>
+                      <input id="cms-prd-file" type="file" accept="image/*" class="hidden" />
+                    </label>
+                    <div class="text-[10px] text-muted">JPG/PNG/WebP</div>
+                  </div>
+                </div>
+                <div class="flex-1">
+                  <input id="cms-prd-img-url" type="text" value="${ep && ep.img && !ep.img.startsWith('data:') && !ep.img.startsWith('user_uploaded_files/') ? ep.img.replace(/"/g, '&quot;') : ''}" placeholder="Atau tempel URL foto produk (https://...)" class="w-full rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold" />
+                </div>
+                <button type="submit" class="btn-gold rounded-lg px-5 py-2.5 text-xs font-bold uppercase tracking-wider shrink-0">${ep ? 'Simpan Perubahan' : '+ Tambah Produk'}</button>
+              </div>
+            </form>
+          </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             ${state.products.map(p => `
-              <div class="flex items-center justify-between gap-3 rounded-xl border border-borderline bg-obsidian p-3">
-                <div>
-                  <div class="text-xs font-semibold text-cream">${p.name}</div>
-                  <div class="text-[11px] text-gold">${fmtRp(p.price)} · Stok: ${p.stock}</div>
+              <div class="flex items-start gap-3 rounded-xl border ${state.editingProductId === p.id ? 'border-gold bg-gold/5' : 'border-borderline bg-obsidian'} p-3">
+                <img src="${p.img}" alt="${p.name}" class="h-14 w-14 shrink-0 rounded-lg border border-borderline object-cover" />
+                <div class="flex-1 min-w-0">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-gold">${p.category}</div>
+                  <div class="truncate text-xs font-semibold text-cream">${p.name}</div>
+                  <div class="mt-0.5 line-clamp-2 text-[10px] text-muted">${p.desc || '-'}</div>
+                  <div class="mt-1 text-[11px] font-semibold text-gold">${fmtRp(p.price)} <span class="font-normal text-muted">· Stok: ${p.stock}</span></div>
                 </div>
-                <button onclick="cmsRestock('${p.id}')" class="rounded border border-gold/40 px-2.5 py-1 text-[10px] text-gold hover:bg-gold/15">+5 Stok</button>
+                <div class="flex flex-col gap-1.5 shrink-0">
+                  <button onclick="cmsEditProduct('${p.id}')" class="rounded border border-gold/50 px-2.5 py-1 text-[10px] font-medium text-gold hover:bg-gold/15">Edit</button>
+                  <button onclick="cmsRestock('${p.id}')" class="rounded border border-borderline px-2.5 py-1 text-[10px] text-cream hover:border-gold">+5 Stok</button>
+                  <button onclick="cmsDeleteProduct('${p.id}')" class="rounded border border-red-500/40 px-2.5 py-1 text-[10px] text-red-400 hover:bg-red-500/15">Hapus</button>
+                </div>
               </div>
             `).join('')}
           </div>
         `;
+        document.getElementById('cms-prd-file').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.editingProductImgData = ev.target.result;
+            const prevEl = document.getElementById('cms-prd-preview');
+            if (prevEl) {
+              prevEl.src = ev.target.result;
+            } else {
+              renderCms();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        document.getElementById('cms-product-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('cms-prd-name').value.trim();
+          const category = document.getElementById('cms-prd-cat').value.trim();
+          const price = parseInt(document.getElementById('cms-prd-price').value, 10) || 0;
+          const stock = parseInt(document.getElementById('cms-prd-stock').value, 10) || 0;
+          const desc = document.getElementById('cms-prd-desc').value.trim();
+          const urlVal = document.getElementById('cms-prd-img-url').value.trim();
+          const defaultProdImg = state.products[0] ? state.products[0].img : '';
+
+          if (state.editingProductId) {
+            const target = state.products.find(x => x.id === state.editingProductId);
+            if (target) {
+              target.name = name;
+              target.category = category;
+              target.price = price;
+              target.stock = stock;
+              target.desc = desc;
+              if (state.editingProductImgData) target.img = state.editingProductImgData;
+              else if (urlVal) target.img = urlVal;
+              // Sync cart item if present
+              const cartItem = state.cart.find(c => c.id === target.id);
+              if (cartItem) {
+                cartItem.name = target.name;
+                cartItem.price = target.price;
+                cartItem.img = target.img;
+              }
+              showToast(`Produk ${name} berhasil diperbarui!`);
+            }
+            state.editingProductId = null;
+          } else {
+            state.products.push({
+              id: 'prd-' + Date.now(),
+              name,
+              category,
+              price,
+              stock,
+              desc,
+              img: state.editingProductImgData || urlVal || defaultProdImg,
+            });
+            showToast(`Produk ${name} berhasil ditambahkan!`);
+          }
+          state.editingProductImgData = null;
+          saveStore('hb_products', state.products);
+          renderShop();
+          updateCartUI();
+          renderCms();
+        });
       }
       lucide.createIcons();
     }
@@ -1519,6 +1726,57 @@
       state.bookings[idx].status = status;
       saveStore('hb_bookings_v2', state.bookings);
       showToast(`Status ${state.bookings[idx].code} diubah ke ${status}`);
+    };
+    window.cmsEditBarber = (id) => {
+      state.editingBarberId = id;
+      state.editingBarberImgData = null;
+      renderCms();
+      document.getElementById('cms-body').scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.cmsCancelEditBarber = () => {
+      state.editingBarberId = null;
+      state.editingBarberImgData = null;
+      renderCms();
+    };
+    window.cmsDeleteBarber = (id) => {
+      if (state.barbers.length <= 1) return showToast('Minimal harus ada 1 barber aktif.');
+      const target = state.barbers.find(x => x.id === id);
+      state.barbers = state.barbers.filter(x => x.id !== id);
+      if (state.editingBarberId === id) {
+        state.editingBarberId = null;
+        state.editingBarberImgData = null;
+      }
+      saveStore('hb_barbers_v2', state.barbers);
+      renderBookingBarbers();
+      renderBarbersShowcase();
+      renderSummary();
+      renderCms();
+      showToast(`${target ? target.name : 'Barber'} berhasil dihapus`);
+    };
+    window.cmsEditProduct = (id) => {
+      state.editingProductId = id;
+      state.editingProductImgData = null;
+      renderCms();
+      document.getElementById('cms-body').scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.cmsCancelEditProduct = () => {
+      state.editingProductId = null;
+      state.editingProductImgData = null;
+      renderCms();
+    };
+    window.cmsDeleteProduct = (id) => {
+      const target = state.products.find(x => x.id === id);
+      state.products = state.products.filter(x => x.id !== id);
+      state.cart = state.cart.filter(c => c.id !== id);
+      if (state.editingProductId === id) {
+        state.editingProductId = null;
+        state.editingProductImgData = null;
+      }
+      saveStore('hb_products', state.products);
+      renderShop();
+      updateCartUI();
+      renderCms();
+      showToast(`${target ? target.name : 'Produk'} berhasil dihapus`);
     };
     window.cmsRestock = (id) => {
       const p = state.products.find(x => x.id === id);
