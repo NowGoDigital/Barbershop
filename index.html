@@ -947,6 +947,10 @@
         <button data-tab="services" class="cms-tab rounded-md bg-gold px-3.5 py-1.5 font-semibold text-obsidian whitespace-nowrap">Layanan & Harga</button>
         <button data-tab="barbers" class="cms-tab rounded-md px-3.5 py-1.5 font-medium text-muted hover:text-cream whitespace-nowrap">Profil Barber</button>
         <button data-tab="bookings" class="cms-tab rounded-md px-3.5 py-1.5 font-medium text-muted hover:text-cream whitespace-nowrap">Daftar Booking</button>
+        <button data-tab="waitlist" class="cms-tab inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 font-medium text-muted hover:text-cream whitespace-nowrap">
+          <span>Antrean</span>
+          <span id="cms-pending-wl-badge" class="hidden rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-obsidian">0</span>
+        </button>
         <button data-tab="products" class="cms-tab rounded-md px-3.5 py-1.5 font-medium text-muted hover:text-cream whitespace-nowrap">Produk Shop</button>
         <button data-tab="reviews" class="cms-tab inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 font-medium text-muted hover:text-cream whitespace-nowrap">
           <span>Ulasan</span>
@@ -1054,6 +1058,11 @@
       },
     ];
 
+    const DEFAULT_WAITLIST = [
+      { id: 'wl-1', ticket: 'A-01', name: 'Bayu Pratama', phone: '081234567890', status: 'Dipanggil', time: '14:40 WITA' },
+      { id: 'wl-2', ticket: 'A-02', name: 'Ilham Saputra', phone: '087812345678', status: 'Menunggu', time: '14:52 WITA' },
+    ];
+
     const DEFAULT_REVIEWS = [
       {
         id: 'rev-1',
@@ -1142,7 +1151,7 @@
       selectedTime: '11:00',
       paymentMethod: 'QRIS',
       lang: 'ID',
-      waitlistCount: 2,
+      waitlist: loadStore('hb_waitlist_v1', DEFAULT_WAITLIST),
       activeCmsTab: 'services',
       editingBarberId: null,
       editingBarberImgData: null,
@@ -1496,6 +1505,33 @@
     // =========================================================================
     // RENDER: REVIEWS & ARTICLES
     // =========================================================================
+    function updateWaitlistUI() {
+      const waiting = state.waitlist.filter(w => w.status === 'Menunggu').length;
+      const active = state.waitlist.filter(w => w.status === 'Menunggu' || w.status === 'Dipanggil').length;
+      const countEl = document.getElementById('wl-count');
+      const estEl = document.getElementById('wl-est');
+      if (countEl) countEl.textContent = `${active} Org`;
+      if (estEl) {
+        estEl.textContent = waiting === 0
+          ? (active === 0 ? 'Kursi kosong — bisa langsung masuk!' : '1 sedang dilayani · antrean berikutnya kosong')
+          : `Estimasi tunggu ~${waiting * 12} menit`;
+      }
+      const badge = document.getElementById('cms-pending-wl-badge');
+      if (badge) {
+        badge.textContent = waiting;
+        badge.classList.toggle('hidden', waiting === 0);
+      }
+    }
+
+    function nextWaitlistTicket() {
+      let maxNum = 0;
+      state.waitlist.forEach(w => {
+        const m = String(w.ticket || '').match(/(\d+)/);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      return 'A-' + String(maxNum + 1).padStart(2, '0');
+    }
+
     function updatePendingReviewBadge() {
       const pending = state.reviews.filter(r => r.status === 'Menunggu').length;
       const badge = document.getElementById('cms-pending-rev-badge');
@@ -1918,6 +1954,81 @@
           renderSummary();
           renderCms();
         });
+      } else if (tab === 'waitlist') {
+        const waitingCount = state.waitlist.filter(w => w.status === 'Menunggu').length;
+        const doneCount = state.waitlist.filter(w => w.status === 'Selesai').length;
+        body.innerHTML = `
+          <div class="mb-4 rounded-xl border border-borderline bg-obsidian p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-gold">Tambah Antrean Walk-in Manual</h4>
+                <p class="mt-0.5 text-[11px] text-muted">Data tersimpan di browser dan tersinkronisasi langsung dengan modal Antrean Walk-in.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-400">${waitingCount} Menunggu</span>
+                ${doneCount > 0 ? `<button type="button" onclick="cmsClearDoneWaitlist()" class="rounded border border-borderline px-2.5 py-1 text-[10px] text-muted hover:border-gold hover:text-cream">Bersihkan Selesai (${doneCount})</button>` : ''}
+              </div>
+            </div>
+            <form id="cms-wl-form" class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+              <input id="cms-wl-name" required placeholder="Nama Pengunjung" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-5" />
+              <input id="cms-wl-phone" required placeholder="No. WhatsApp (08xx)" class="rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold sm:col-span-4" />
+              <button type="submit" class="btn-gold rounded-lg py-2 text-xs font-bold uppercase tracking-wider sm:col-span-3">+ Tambah Antrean</button>
+            </form>
+          </div>
+          <div class="space-y-2.5">
+            ${state.waitlist.length ? state.waitlist.map(w => {
+              const badgeCls = w.status === 'Menunggu'
+                ? 'bg-amber-500/20 text-amber-400'
+                : w.status === 'Dipanggil'
+                ? 'bg-emerald-500/20 text-emerald-400'
+                : 'bg-surface text-muted';
+              const cleanPhone = String(w.phone || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
+              const waMsg = encodeURIComponent(`Halo ${w.name}, nomor antrean ${w.ticket} Anda di Home Barbershop sudah siap! Silakan menuju kursi barbershop kami.`);
+              return `
+                <div class="flex flex-col gap-3 rounded-xl border ${w.status === 'Dipanggil' ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-borderline bg-obsidian'} p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="flex h-10 w-12 shrink-0 items-center justify-center rounded-lg border border-gold/40 bg-gold/10 font-mono text-xs font-bold text-gold">${w.ticket}</span>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="truncate text-xs font-semibold text-cream">${w.name}</span>
+                        <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeCls}">${w.status}</span>
+                      </div>
+                      <div class="mt-0.5 text-[11px] text-muted">${w.phone} · Masuk ${w.time || '-'}</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    ${w.status === 'Menunggu' ? `
+                      <button onclick="cmsCallWaitlist('${w.id}')" class="btn-gold rounded px-2.5 py-1.5 text-[10px] font-bold">Panggil</button>
+                      <a href="https://wa.me/${cleanPhone}?text=${waMsg}" target="_blank" rel="noopener noreferrer" onclick="cmsCallWaitlist('${w.id}')" class="inline-flex items-center gap-1 rounded border border-emerald-500/40 px-2.5 py-1.5 text-[10px] font-medium text-emerald-400 hover:bg-emerald-500/15">WA</a>
+                    ` : ''}
+                    ${w.status !== 'Selesai' ? `
+                      <button onclick="cmsSetWaitlistStatus('${w.id}', 'Selesai')" class="rounded border border-gold/40 px-2.5 py-1.5 text-[10px] text-gold hover:bg-gold/15">Selesai</button>
+                    ` : ''}
+                    <button onclick="cmsDeleteWaitlist('${w.id}')" class="rounded border border-red-500/40 px-2.5 py-1.5 text-[10px] text-red-400 hover:bg-red-500/15">Hapus</button>
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="py-10 text-center text-xs text-muted">Belum ada antrean walk-in.</div>`}
+          </div>
+        `;
+        document.getElementById('cms-wl-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WITA`;
+          const ticket = nextWaitlistTicket();
+          state.waitlist.push({
+            id: 'wl-' + Date.now(),
+            ticket,
+            name: document.getElementById('cms-wl-name').value.trim(),
+            phone: document.getElementById('cms-wl-phone').value.trim(),
+            status: 'Menunggu',
+            time: timeStr,
+          });
+          saveStore('hb_waitlist_v1', state.waitlist);
+          updateWaitlistUI();
+          renderCms();
+          showToast(`Antrean ${ticket} ditambahkan!`);
+        });
       } else if (tab === 'bookings') {
         body.innerHTML = `
           <div class="overflow-x-auto">
@@ -2294,6 +2405,38 @@
       renderCms();
       showToast(status === 'Disetujui' ? 'Ulasan disetujui & tampil di website!' : 'Ulasan disembunyikan dari publik.');
     };
+    window.cmsCallWaitlist = (id) => {
+      const w = state.waitlist.find(x => x.id === id);
+      if (!w) return;
+      w.status = 'Dipanggil';
+      saveStore('hb_waitlist_v1', state.waitlist);
+      updateWaitlistUI();
+      renderCms();
+      showToast(`Antrean ${w.ticket} (${w.name}) dipanggil!`);
+    };
+    window.cmsSetWaitlistStatus = (id, status) => {
+      const w = state.waitlist.find(x => x.id === id);
+      if (!w) return;
+      w.status = status;
+      saveStore('hb_waitlist_v1', state.waitlist);
+      updateWaitlistUI();
+      renderCms();
+      showToast(`Status ${w.ticket} diubah ke ${status}`);
+    };
+    window.cmsDeleteWaitlist = (id) => {
+      state.waitlist = state.waitlist.filter(x => x.id !== id);
+      saveStore('hb_waitlist_v1', state.waitlist);
+      updateWaitlistUI();
+      renderCms();
+      showToast('Antrean berhasil dihapus');
+    };
+    window.cmsClearDoneWaitlist = () => {
+      state.waitlist = state.waitlist.filter(x => x.status !== 'Selesai');
+      saveStore('hb_waitlist_v1', state.waitlist);
+      updateWaitlistUI();
+      renderCms();
+      showToast('Antrean selesai berhasil dibersihkan');
+    };
     window.cmsDeleteReview = (id) => {
       state.reviews = state.reviews.filter(x => x.id !== id);
       saveStore('hb_reviews_v1', state.reviews);
@@ -2410,6 +2553,7 @@
       renderSummary();
       renderBarbersShowcase();
       renderShop();
+      updateWaitlistUI();
       renderReviews();
       renderArticles();
       renderLocation();
@@ -2525,10 +2669,22 @@
       document.getElementById('open-waitlist-btn').addEventListener('click', () => openModal('waitlist-modal'));
       document.getElementById('waitlist-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        state.waitlistCount += 1;
-        document.getElementById('wl-count').textContent = `${state.waitlistCount} Org`;
-        document.getElementById('wl-est').textContent = `Estimasi tunggu ~${state.waitlistCount * 12} menit`;
-        showToast('Berhasil masuk antrean walk-in Home Barbershop!');
+        const name = document.getElementById('wl-name').value.trim();
+        const phone = document.getElementById('wl-phone').value.trim();
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WITA`;
+        const ticket = nextWaitlistTicket();
+        state.waitlist.push({
+          id: 'wl-' + Date.now(),
+          ticket,
+          name,
+          phone,
+          status: 'Menunggu',
+          time: timeStr,
+        });
+        saveStore('hb_waitlist_v1', state.waitlist);
+        updateWaitlistUI();
+        showToast(`Nomor antrean Anda: ${ticket} — silakan tunggu notifikasi WA!`);
         closeModal('waitlist-modal');
         e.target.reset();
       });
