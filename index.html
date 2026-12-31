@@ -2959,6 +2959,41 @@
         });
       });
     });
+
+      // =====================================================================
+      // PROTEKSI DASAR: Anti Klik Kanan & Shortcut View Source / DevTools
+      // =====================================================================
+      document.addEventListener('contextmenu', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        e.preventDefault();
+        showToast('Konten Home Barbershop dilindungi.');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const key = (e.key || '').toLowerCase();
+        const ctrlOrMeta = e.ctrlKey || e.metaKey;
+        const blocked =
+          e.key === 'F12' ||
+          (ctrlOrMeta && key === 'u') ||                          // View Page Source
+          (ctrlOrMeta && key === 's') ||                          // Save Page
+          (ctrlOrMeta && e.shiftKey && ['i', 'j', 'c'].includes(key)) || // DevTools (Win/Linux)
+          (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(key)); // DevTools/Source (Mac)
+
+        if (blocked) {
+          e.preventDefault();
+          e.stopPropagation();
+          showToast('Akses kode sumber dinonaktifkan.');
+          return false;
+        }
+      });
+
+      // Cegah drag gambar langsung
+      document.addEventListener('dragstart', (e) => {
+        if ((e.target.tagName || '').toLowerCase() === 'img') {
+          e.preventDefault();
+        }
+      });
   </script>
 </body>
 </html>
