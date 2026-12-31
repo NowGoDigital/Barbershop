@@ -867,6 +867,57 @@
     </div>
   </div>
 
+  <!-- MODAL: LOGIN ADMIN CMS -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="animate-fadeUp w-full max-w-sm rounded-2xl border border-gold/40 bg-charcoal p-6 shadow-2xl">
+      <div class="flex items-start justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-gold/40 bg-gold/10 text-gold">
+            <i data-lucide="lock" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Akses Terbatas</span>
+            <h3 class="font-serif text-xl font-semibold text-cream">Login Admin CMS</h3>
+          </div>
+        </div>
+        <button onclick="closeModal('admin-login-modal')" class="rounded-lg p-1 text-muted hover:text-cream"><i data-lucide="x" class="h-5 w-5"></i></button>
+      </div>
+      <p class="mt-3 text-xs leading-relaxed text-muted">Masukkan username dan password administrator untuk mengelola konten website Home Barbershop.</p>
+
+      <form id="admin-login-form" class="mt-4 space-y-3.5">
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-cream/85">Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></i>
+            <input id="login-user" type="text" required autocomplete="username" placeholder="Masukkan username" class="w-full rounded-lg border border-borderline bg-surface py-2.5 pl-9 pr-3 text-xs text-cream outline-none focus:border-gold" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-cream/85">Password</label>
+          <div class="relative">
+            <i data-lucide="key-round" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"></i>
+            <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full rounded-lg border border-borderline bg-surface py-2.5 pl-9 pr-10 text-xs text-cream outline-none focus:border-gold" />
+            <button type="button" id="toggle-login-pass" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-cream" aria-label="Tampilkan password">
+              <i data-lucide="eye" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+        <div id="login-error" class="hidden rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-[11px] text-red-400">
+          Username atau password salah. Silakan coba lagi.
+        </div>
+        <button type="submit" class="btn-gold inline-flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold uppercase tracking-wider">
+          <i data-lucide="log-in" class="h-4 w-4"></i>
+          <span>Masuk ke Dashboard</span>
+        </button>
+      </form>
+
+      <div class="mt-4 rounded-lg border border-borderline bg-obsidian px-3 py-2.5 text-[11px] text-muted">
+        <div class="font-semibold text-cream/90">Akun Demo Default:</div>
+        <div class="mt-0.5 font-mono text-[10px]">User: <span class="text-gold">admin</span> · Pass: <span class="text-gold">homebarber2026</span></div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ADMIN CMS DASHBOARD (FULL INTERACTIVE CRUD) -->
   <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-sm">
     <div class="animate-fadeUp flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-gold/40 bg-charcoal shadow-2xl">
@@ -878,10 +929,16 @@
           </div>
           <div>
             <h3 class="font-serif text-lg font-semibold text-cream">Admin CMS — Home Barbershop</h3>
-            <p class="text-[11px] text-muted">Super Admin Mode · Perubahan langsung tersinkronisasi ke halaman utama</p>
+            <p class="text-[11px] text-muted">Login sebagai <span id="cms-active-user" class="font-semibold text-gold">admin</span> · Perubahan langsung tersinkronisasi</p>
           </div>
         </div>
-        <button onclick="closeModal('admin-modal')" class="rounded-lg border border-borderline p-2 text-muted hover:text-cream"><i data-lucide="x" class="h-4 w-4"></i></button>
+        <div class="flex items-center gap-2">
+          <button id="admin-logout-btn" class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-1.5 text-[11px] font-medium text-red-400 transition hover:bg-red-500/15">
+            <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+          <button onclick="closeModal('admin-modal')" class="rounded-lg border border-borderline p-2 text-muted hover:text-cream"><i data-lucide="x" class="h-4 w-4"></i></button>
+        </div>
       </div>
 
       <!-- Tabs -->
@@ -896,6 +953,7 @@
           <span id="cms-pending-rev-badge" class="hidden rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-obsidian">0</span>
         </button>
         <button data-tab="articles" class="cms-tab rounded-md px-3.5 py-1.5 font-medium text-muted hover:text-cream whitespace-nowrap">Artikel</button>
+        <button data-tab="account" class="cms-tab rounded-md px-3.5 py-1.5 font-medium text-muted hover:text-cream whitespace-nowrap">Akun Admin</button>
       </div>
 
       <!-- Tab Body -->
@@ -1091,6 +1149,8 @@
       editingProductId: null,
       editingProductImgData: null,
       editingHeroImgData: null,
+      adminCreds: loadStore('hb_admin_creds_v1', { user: 'admin', pass: 'homebarber2026' }),
+      adminLoggedIn: (function() { try { return sessionStorage.getItem('hb_admin_auth') === '1'; } catch(e) { return false; } })(),
       lastBookingCode: '',
     };
 
@@ -2111,6 +2171,42 @@
           renderArticles();
           renderCms();
         });
+      } else if (tab === 'account') {
+        body.innerHTML = `
+          <div class="max-w-md rounded-xl border border-borderline bg-obsidian p-5">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-gold">Pengaturan Akun Admin</h4>
+            <p class="mt-1 text-[11px] text-muted">Ubah username dan password untuk login ke Dashboard Admin CMS.</p>
+            <form id="cms-account-form" class="mt-4 space-y-3">
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-cream/85">Username Baru</label>
+                <input id="acc-new-user" type="text" required value="${state.adminCreds.user.replace(/"/g, '&quot;')}" class="w-full rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-cream/85">Password Lama</label>
+                <input id="acc-old-pass" type="password" required placeholder="Konfirmasi password saat ini" class="w-full rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-cream/85">Password Baru (min. 6 karakter)</label>
+                <input id="acc-new-pass" type="password" required minlength="6" placeholder="Masukkan password baru" class="w-full rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold" />
+              </div>
+              <button type="submit" class="btn-gold w-full rounded-lg py-2.5 text-xs font-bold uppercase tracking-wider">Simpan Perubahan Akun</button>
+            </form>
+          </div>
+        `;
+        document.getElementById('cms-account-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const oldPass = document.getElementById('acc-old-pass').value;
+          if (oldPass !== state.adminCreds.pass) {
+            return showToast('Password lama tidak sesuai!');
+          }
+          const newUser = document.getElementById('acc-new-user').value.trim();
+          const newPass = document.getElementById('acc-new-pass').value;
+          state.adminCreds = { user: newUser, pass: newPass };
+          saveStore('hb_admin_creds_v1', state.adminCreds);
+          document.getElementById('cms-active-user').textContent = newUser;
+          showToast('Username & password admin berhasil diperbarui!');
+          e.target.reset();
+        });
       }
       lucide.createIcons();
     }
@@ -2469,8 +2565,46 @@
         window.open(`https://wa.me/6281907002026?text=${encodeURIComponent('Halo Home Barbershop, saya ingin pesan produk:\n' + lines + '\nTotal: ' + fmtRp(total))}`, '_blank', 'noopener,noreferrer');
       });
 
-      // Admin CMS
-      const openAdmin = () => { openModal('admin-modal'); renderCms(); };
+      // Admin CMS (protected by login)
+      const openAdmin = () => {
+        if (state.adminLoggedIn) {
+          document.getElementById('cms-active-user').textContent = state.adminCreds.user;
+          openModal('admin-modal');
+          renderCms();
+        } else {
+          document.getElementById('login-error').classList.add('hidden');
+          document.getElementById('login-pass').value = '';
+          openModal('admin-login-modal');
+        }
+      };
+      document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('login-user').value.trim();
+        const p = document.getElementById('login-pass').value;
+        const err = document.getElementById('login-error');
+        if (u === state.adminCreds.user && p === state.adminCreds.pass) {
+          state.adminLoggedIn = true;
+          try { sessionStorage.setItem('hb_admin_auth', '1'); } catch (ex) {}
+          err.classList.add('hidden');
+          closeModal('admin-login-modal');
+          document.getElementById('cms-active-user').textContent = state.adminCreds.user;
+          openModal('admin-modal');
+          renderCms();
+          showToast(`Selamat datang, ${state.adminCreds.user}!`);
+        } else {
+          err.classList.remove('hidden');
+        }
+      });
+      document.getElementById('toggle-login-pass').addEventListener('click', () => {
+        const input = document.getElementById('login-pass');
+        input.type = input.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('admin-logout-btn').addEventListener('click', () => {
+        state.adminLoggedIn = false;
+        try { sessionStorage.removeItem('hb_admin_auth'); } catch (ex) {}
+        closeModal('admin-modal');
+        showToast('Anda telah keluar dari Admin CMS.');
+      });
       document.getElementById('open-admin-btn').addEventListener('click', openAdmin);
       document.getElementById('open-admin-mobile').addEventListener('click', () => {
         document.getElementById('mobile-nav').classList.add('hidden');
