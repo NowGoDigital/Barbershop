@@ -801,6 +801,38 @@
         <input id="wl-phone" type="tel" required placeholder="Nomor WhatsApp (08xx)" class="w-full rounded-lg border border-borderline bg-surface px-3 py-2 text-xs text-cream outline-none focus:border-gold" />
         <button type="submit" class="btn-gold w-full rounded-lg py-2.5 text-xs font-bold uppercase tracking-wider">Ambil Nomor Antrean</button>
       </form>
+
+      <!-- Receipt / Struk View (shown after taking a ticket) -->
+      <div id="wl-receipt-view" class="mt-4 hidden">
+        <div class="rounded-xl border border-gold/50 bg-obsidian p-4 text-center shadow-inner">
+          <div class="text-[10px] font-semibold uppercase tracking-[0.26em] text-gold">HOME BARBERSHOP</div>
+          <div class="text-[10px] text-muted">Jl. Sriwijaya No. 88, Cakranegara, Mataram</div>
+          <div class="my-3 border-t border-dashed border-borderline"></div>
+          <div class="text-[10px] uppercase tracking-widest text-muted">Nomor Antrean Anda</div>
+          <div id="wl-rec-ticket" class="mt-1 font-mono text-4xl font-bold tracking-wider text-gold">A-03</div>
+          <div class="my-3 border-t border-dashed border-borderline"></div>
+          <div class="space-y-1.5 text-left text-[11px]">
+            <div class="flex justify-between gap-2"><span class="text-muted">Nama</span><span id="wl-rec-name" class="font-semibold text-cream">-</span></div>
+            <div class="flex justify-between gap-2"><span class="text-muted">No. WhatsApp</span><span id="wl-rec-phone" class="font-medium text-cream">-</span></div>
+            <div class="flex justify-between gap-2"><span class="text-muted">Tanggal & Jam</span><span id="wl-rec-time" class="font-medium text-cream">-</span></div>
+            <div class="flex justify-between gap-2"><span class="text-muted">Antrean di Depan</span><span id="wl-rec-ahead" class="font-medium text-cream">-</span></div>
+            <div class="flex justify-between gap-2"><span class="text-muted">Estimasi Tunggu</span><span id="wl-rec-est" class="font-semibold text-emerald-400">-</span></div>
+          </div>
+          <p class="mt-3 text-[10px] text-muted">Tunjukkan struk ini saat nomor Anda dipanggil.</p>
+        </div>
+
+        <div class="mt-3.5 grid grid-cols-2 gap-2">
+          <button type="button" id="wl-download-png-btn" class="btn-gold inline-flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-[11px] font-bold uppercase tracking-wider">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>
+            <span>Simpan PNG</span>
+          </button>
+          <button type="button" id="wl-copy-btn" class="btn-outline-gold inline-flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-[11px] font-semibold uppercase tracking-wider">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+            <span>Salin Teks</span>
+          </button>
+        </div>
+        <button type="button" id="wl-new-ticket-btn" class="mt-2 w-full rounded-lg border border-borderline py-2 text-[11px] font-medium text-muted hover:text-cream">Ambil Nomor Baru</button>
+      </div>
     </div>
   </div>
 
@@ -1152,6 +1184,7 @@
       paymentMethod: 'QRIS',
       lang: 'ID',
       waitlist: loadStore('hb_waitlist_v1', DEFAULT_WAITLIST),
+      lastWaitlistTicket: null,
       activeCmsTab: 'services',
       editingBarberId: null,
       editingBarberImgData: null,
@@ -1530,6 +1563,107 @@
         if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
       });
       return 'A-' + String(maxNum + 1).padStart(2, '0');
+    }
+
+    function downloadWaitlistReceiptPNG(ticketObj) {
+      if (!ticketObj) return;
+      const w = 640, h = 820;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#09090a';
+      ctx.fillRect(0, 0, w, h);
+
+      // Card border
+      ctx.strokeStyle = '#c89c5f';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(28, 28, w - 56, h - 56);
+
+      // Subtle inner surface
+      ctx.fillStyle = '#121214';
+      ctx.fillRect(42, 42, w - 84, h - 84);
+
+      // Brand header
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f6f3ee';
+      ctx.font = 'bold 34px Georgia, serif';
+      ctx.fillText('HOME BARBERSHOP', w / 2, 118);
+
+      ctx.fillStyle = '#c89c5f';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.fillText('STRUK ANTREAN WALK-IN RESMI', w / 2, 150);
+
+      ctx.fillStyle = '#9b968e';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('Jl. Sriwijaya No. 88, Cakranegara, Mataram', w / 2, 182);
+
+      // Dashed divider
+      ctx.strokeStyle = '#332f28';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(76, 218); ctx.lineTo(w - 76, 218); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Ticket Number
+      ctx.fillStyle = '#9b968e';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('NOMOR ANTREAN ANDA', w / 2, 270);
+
+      ctx.fillStyle = '#d7ae72';
+      ctx.font = 'bold 104px monospace';
+      ctx.fillText(ticketObj.ticket, w / 2, 378);
+
+      // Dashed divider
+      ctx.strokeStyle = '#332f28';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(76, 426); ctx.lineTo(w - 76, 426); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Rows
+      const rows = [
+        ['Nama', ticketObj.name],
+        ['No. WhatsApp', ticketObj.phone],
+        ['Waktu Ambil', ticketObj.fullTime],
+        ['Antrean di Depan', ticketObj.ahead + ' Org'],
+        ['Estimasi Tunggu', ticketObj.estText],
+      ];
+      let y = 486;
+      rows.forEach(([label, val]) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#9b968e';
+        ctx.font = '20px Inter, sans-serif';
+        ctx.fillText(label, 80, y);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = label === 'Estimasi Tunggu' ? '#34d399' : '#f6f3ee';
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.fillText(String(val), w - 80, y);
+        y += 48;
+      });
+
+      // Footer note
+      ctx.strokeStyle = '#332f28';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(76, 718); ctx.lineTo(w - 76, 718); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9b968e';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('Tunjukkan struk ini saat nomor Anda dipanggil.', w / 2, 756);
+
+      const link = document.createElement('a');
+      link.download = `struk-antrean-${ticketObj.ticket}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(`Struk ${ticketObj.ticket} berhasil diunduh!`);
     }
 
     function updatePendingReviewBadge() {
@@ -2665,29 +2799,75 @@
         showToast('Terima kasih! Ulasan Anda menunggu persetujuan admin sebelum tampil.');
       });
 
-      // Waitlist
-      document.getElementById('open-waitlist-btn').addEventListener('click', () => openModal('waitlist-modal'));
+      // Waitlist & Downloadable Receipt
+      document.getElementById('open-waitlist-btn').addEventListener('click', () => {
+        document.getElementById('waitlist-form').classList.remove('hidden');
+        document.getElementById('wl-receipt-view').classList.add('hidden');
+        updateWaitlistUI();
+        openModal('waitlist-modal');
+      });
       document.getElementById('waitlist-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const name = document.getElementById('wl-name').value.trim();
         const phone = document.getElementById('wl-phone').value.trim();
         const now = new Date();
         const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WITA`;
+        const fullTime = `${now.getDate()} ${MONTHS_ID[now.getMonth()].slice(0, 3)} ${now.getFullYear()} · ${timeStr}`;
+        const ahead = state.waitlist.filter(w => w.status === 'Menunggu').length;
+        const estText = ahead === 0 ? 'Segera dipanggil' : `~${ahead * 12} menit`;
         const ticket = nextWaitlistTicket();
-        state.waitlist.push({
+
+        const entry = {
           id: 'wl-' + Date.now(),
           ticket,
           name,
           phone,
           status: 'Menunggu',
           time: timeStr,
-        });
+        };
+        state.waitlist.push(entry);
+        state.lastWaitlistTicket = { ...entry, fullTime, ahead, estText };
         saveStore('hb_waitlist_v1', state.waitlist);
         updateWaitlistUI();
-        showToast(`Nomor antrean Anda: ${ticket} — silakan tunggu notifikasi WA!`);
-        closeModal('waitlist-modal');
+
+        document.getElementById('wl-rec-ticket').textContent = ticket;
+        document.getElementById('wl-rec-name').textContent = name;
+        document.getElementById('wl-rec-phone').textContent = phone;
+        document.getElementById('wl-rec-time').textContent = fullTime;
+        document.getElementById('wl-rec-ahead').textContent = `${ahead} Org`;
+        document.getElementById('wl-rec-est').textContent = estText;
+
+        document.getElementById('waitlist-form').classList.add('hidden');
+        document.getElementById('wl-receipt-view').classList.remove('hidden');
         e.target.reset();
+        lucide.createIcons();
+        showToast(`Nomor antrean Anda: ${ticket} — simpan struk di bawah!`);
       });
+      document.getElementById('wl-download-png-btn').addEventListener('click', () => {
+        downloadWaitlistReceiptPNG(state.lastWaitlistTicket);
+      });
+      document.getElementById('wl-copy-btn').addEventListener('click', () => {
+        const t = state.lastWaitlistTicket;
+        if (!t) return;
+        const text = `HOME BARBERSHOP — STRUK ANTREAN\nNomor: ${t.ticket}\nNama: ${t.name}\nWA: ${t.phone}\nWaktu: ${t.fullTime}\nAntrean di depan: ${t.ahead} Org\nEstimasi: ${t.estText}\nLokasi: Jl. Sriwijaya No. 88, Cakranegara, Mataram`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Info struk berhasil disalin!')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+      document.getElementById('wl-new-ticket-btn').addEventListener('click', () => {
+        document.getElementById('wl-receipt-view').classList.add('hidden');
+        document.getElementById('waitlist-form').classList.remove('hidden');
+      });
+      function fallbackCopy(str) {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Info struk berhasil disalin!'); } catch (ex) { showToast('Gagal menyalin otomatis.'); }
+        document.body.removeChild(ta);
+      }
 
       // Membership WA
       document.getElementById('join-member-btn').addEventListener('click', () => {
